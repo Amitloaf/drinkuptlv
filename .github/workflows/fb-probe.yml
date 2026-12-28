@@ -1,0 +1,16 @@
+name: Facebook probe
+on:
+  push:
+    branches: [claude/project-thread-e07dc5]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          u=https://www.facebook.com/events/1098985896255060/
+          curl -sSL --compressed -m 30 -H 'Accept-Language: en-US,en;q=0.9' -H 'Accept: text/html' -A 'Mozilla/5.0 (compatible; drinkup-event-import/1.0)' -o p.html -w '%{http_code} %{url_effective} %{size_download}\n' "$u" || true
+          grep -oE '<title>[^<]*|<meta (property|name)="(og:|description|twitter:)[^>]*' p.html | cut -c1-600 || true
+          for k in start_timestamp end_timestamp day_time_sentence event_place one_line_address contextual_name cover_media_renderer full_image; do echo "-- $k"; grep -oE "\"$k\".{0,260}" p.html | head -2 || true; done
