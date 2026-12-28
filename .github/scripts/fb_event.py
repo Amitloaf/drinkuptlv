@@ -14,6 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (compatible; drinkup-event-import/1.0)",
+    "Accept": "text/html,image/jpeg,image/*",  # without this Facebook sends a page with no event data
     "Accept-Language": "en-US,en;q=0.9",
 }
 PAGE_HOSTS = ("facebook.com", "fb.me", "fb.com")
@@ -83,6 +84,7 @@ def parse(html, eid):
                         event[k] = v
     start = event.get("start_timestamp")
     if not event.get("name") or not start:
+        print("no event data: page of", len(html), "characters,", len(pages), "data blocks")
         raise ImportProblem("Facebook didn't show this event. Check that the link is right and the event is public.")
 
     # The end time sits next to the start time in a block without an id; 0 means "not set".
