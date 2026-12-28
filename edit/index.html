@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Edit next drinkup · Gamedev Drinkup TLV</title>
+<link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;700;800&display=swap">
+<style>
+  :root {
+    color-scheme: dark;
+    --night: #140e12; --panel: #0b0809; --raise: #201619; --line: #3a2a2e;
+    --cream: #fbf1e4; --muted: #c4b0a2;
+    --red: #e7746a; --yellow: #e9d677; --green: #8fd065; --shade: #ab681c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--night); color: var(--cream); font: 16px/1.5 "Nunito", system-ui, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 80px; }
+  h1 { font: 600 28px/1.2 "Fredoka", system-ui, sans-serif; margin: 0 0 4px; }
+  h2 { font: 600 19px/1.2 "Fredoka", system-ui, sans-serif; margin: 0 0 12px; }
+  a { color: var(--yellow); }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+  label { display: block; font-weight: 700; font-size: 14px; margin: 12px 0 4px; }
+  label:first-of-type { margin-top: 0; }
+  .hint { color: var(--muted); font-size: 13px; font-weight: 400; }
+  input[type=text], input[type=url], input[type=password], input[type=date], input[type=time] {
+    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--raise); color: var(--cream); font: inherit;
+  }
+  input:focus { outline: 2px solid var(--yellow); outline-offset: 1px; }
+  input[dir=rtl] { text-align: right; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row3 { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 480px) { .row, .row3 { grid-template-columns: 1fr; } }
+  .check { display: flex; gap: 8px; align-items: center; font-weight: 700; margin: 0 0 8px; }
+  .check input { width: 18px; height: 18px; }
+  .summary { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--raise); color: var(--yellow); font-weight: 700; }
+  button {
+    font: 600 17px "Fredoka", system-ui, sans-serif; cursor: pointer; border: 0; border-radius: 12px;
+    padding: 12px 20px; background: var(--yellow); color: #1b1206; box-shadow: 0 4px 0 var(--shade);
+  }
+  button:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--shade); }
+  button[disabled] { opacity: .5; cursor: wait; }
+  button.ghost { background: transparent; color: var(--muted); box-shadow: none; border: 1px solid var(--line); font-size: 14px; padding: 8px 12px; }
+  .cover { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 10px; background: var(--raise); display: block; }
+  .msg { margin-top: 12px; padding: 10px 12px; border-radius: 10px; display: none; }
+  .msg.ok { display: block; background: rgb(143 208 101 / .14); color: var(--green); }
+  .msg.err { display: block; background: rgb(231 116 106 / .14); color: var(--red); }
+  .msg.info { display: block; background: var(--raise); color: var(--muted); }
+  details summary { cursor: pointer; font-weight: 700; }
+  ol { padding-left: 20px; margin: 8px 0; }
+  li { margin: 4px 0; }
+  .bar { position: sticky; bottom: 0; padding: 12px 0; background: linear-gradient(transparent, var(--night) 30%); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .who { color: var(--muted); font-size: 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Edit the next drinkup</h1>
+  <p class="sub">Changes go live on <a href="../" target="_blank">gamedevdrinkuptlv.com</a> about a minute after you save.</p>
+
+  <!-- Step 1: key -->
+  <section class="card" id="login">
+    <h2>Unlock editing</h2>
+    <label for="token">Edit key <span class="hint">(a GitHub token, starts with github_pat_ or ghp_)</span></label>
+    <input type="password" id="token" autocomplete="off" spellcheck="false">
+    <p class="check" style="margin-top:10px"><input type="checkbox" id="remember" checked> <label for="remember" style="margin:0;font-weight:400">Remember on this device</label></p>
+    <button id="unlock">Unlock</button>
+    <div class="msg" id="login-msg"></div>
+    <details style="margin-top:16px">
+      <summary>Where do I get a key?</summary>
+      <p class="hint">Ask Amit for one, or make your own (your GitHub account must be a collaborator on the site's repo):</p>
+      <ol class="hint">
+        <li>Open <a href="https://github.com/settings/tokens/new?scopes=public_repo&amp;description=Drinkup%20site%20editor" target="_blank" rel="noopener">GitHub &rsaquo; New token (classic)</a>.</li>
+        <li>Keep the <b>public_repo</b> box ticked, pick an expiry (for example 1 year) and click <b>Generate token</b>.</li>
+        <li>Copy the token and paste it above. Don't share it: it lets anyone edit the site.</li>
+      </ol>
+    </details>
+  </section>
+
+  <!-- Step 2: form -->
+  <form id="form" hidden>
+    <div class="who"><span id="who"></span><button type="button" class="ghost" id="logout">Forget key</button></div>
+
+    <section class="card">
+      <h2>When</h2>
+      <p class="check"><input type="checkbox" id="tba"> <label for="tba" style="margin:0">Date not announced yet</label></p>
+      <div id="when-fields">
+        <div class="row3">
+          <div><label for="date">Date</label><input type="date" id="date"></div>
+          <div><label for="start">Starts</label><input type="time" id="start" step="300"></div>
+          <div><label for="end">Ends <span class="hint">(optional)</span></label><input type="time" id="end" step="300"></div>
+        </div>
+      </div>
+      <div class="summary" id="when-summary"></div>
+    </section>
+
+    <section class="card">
+      <h2>Where</h2>
+      <div class="row">
+        <div><label for="venue">Venue (English)</label><input type="text" id="venue"></div>
+        <div><label for="venueHe">Venue (Hebrew)</label><input type="text" id="venueHe" dir="rtl"></div>
+      </div>
+      <div class="row">
+        <div><label for="address">Address (English)</label><input type="text" id="address"></div>
+        <div><label for="addressHe">Address (Hebrew)</label><input type="text" id="addressHe" dir="rtl"></div>
+      </div>
+      <label for="mapUrl">Map link <span class="hint">(leave empty to make one from the venue and address)</span></label>
+      <input type="url" id="mapUrl" placeholder="https://maps.app.goo.gl/...">
+      <p class="hint" style="margin:6px 0 0"><a href="#" id="map-test" target="_blank" rel="noopener">Check the map link</a></p>
+    </section>
+
+    <section class="card">
+      <h2>RSVP links for this event</h2>
+      <p class="hint" style="margin:0">Leave a box empty to show that button greyed out.</p>
+      <label for="rsvp-facebook">Facebook event</label><input type="url" id="rsvp-facebook" placeholder="https://www.facebook.com/events/...">
+      <label for="rsvp-luma">Luma event</label><input type="url" id="rsvp-luma" placeholder="https://luma.com/...">
+      <label for="rsvp-meetup">Meetup event</label><input type="url" id="rsvp-meetup" placeholder="https://www.meetup.com/gameis/events/...">
+    </section>
+
+    <section class="card">
+      <h2>Cover image</h2>
+      <img class="cover" id="cover-preview" alt="Event cover">
+      <p class="hint" id="cover-note">This is the current cover. It's shown in a 2:1 frame, so a wide image works best.</p>
+      <label for="cover-file">Replace with a new image</label>
+      <input type="file" id="cover-file" accept="image/*">
+      <button type="button" class="ghost" id="cover-undo" hidden style="margin-top:8px">Keep the current cover</button>
+    </section>
+
+    <section class="card">
+      <details>
+        <summary>Community links (WhatsApp, Discord, ...)</summary>
+        <p class="hint">These rarely change. Leave a box empty to hide that row.</p>
+        <label for="c-whatsapp">WhatsApp group</label><input type="url" id="c-whatsapp">
+        <label for="c-discord">Discord invite</label><input type="url" id="c-discord">
+        <label for="c-facebook">Facebook group</label><input type="url" id="c-facebook">
+        <label for="c-luma">Luma calendar</label><input type="url" id="c-luma">
+        <label for="c-meetup">Meetup group</label><input type="url" id="c-meetup">
+      </details>
+    </section>
+
+    <div class="bar">
+      <button type="submit" id="save">Save and publish</button>
+      <a href="../" target="_blank">Open the site</a>
+      <div class="msg" id="save-msg" style="flex-basis:100%;margin-top:0"></div>
+    </div>
+  </form>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var OWNER = "Amitloaf", REPO = "drinkuptlv", BRANCH = "main";
+  var API = "https://api.github.com/repos/" + OWNER + "/" + REPO;
+  var KEY = "drinkup-edit-token";
+  var TZ = "Asia/Jerusalem";
+  var COMMUNITY = ["whatsapp", "discord", "facebook", "luma", "meetup"];
+  var RSVP = ["facebook", "luma", "meetup"];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var token = localStorage.getItem(KEY) || sessionStorage.getItem(KEY) || "";
+  var current = null;     // window.DRINKUP as loaded from the repo
+  var newCover = null;    // base64 JPEG, or null to keep the current one
+  var loadedMap = "";     // custom map link as loaded, if any
+
+  function msg(id, kind, text) { var el = $(id); el.className = "msg " + kind; el.textContent = text; }
+  function clearMsg(id) { $(id).className = "msg"; $(id).textContent = ""; }
+
+  function gh(path, opts) {
+    opts = opts || {};
+    return fetch(path.indexOf("http") === 0 ? path : API + path, {
+      method: opts.method || "GET",
+      headers: Object.assign({
+        "Authorization": "Bearer " + token,
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28"
+      }, opts.body ? { "Content-Type": "application/json" } : {}),
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      cache: "no-store"
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var data = t ? JSON.parse(t) : null;
+        if (!r.ok) {
+          var e = new Error((data && data.message) || ("HTTP " + r.status));
+          e.status = r.status; throw e;
+        }
+        return data;
+      });
+    });
+  }
+
+  // UTF-8 safe base64 helpers
+  function b64decode(s) {
+    var bin = atob(s.replace(/\n/g, "")), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  // ---------- login ----------
+  function unlock() {
+    clearMsg("login-msg");
+    if (!token) { msg("login-msg", "err", "Paste the edit key first."); return; }
+    $("unlock").disabled = true;
+    Promise.all([gh(""), gh("https://api.github.com/user").catch(function () { return null; })])
+      .then(function (res) {
+        var repo = res[0], user = res[1];
+        if (!repo.permissions || !repo.permissions.push) {
+          throw new Error("This key can read the site but not edit it. If you made it yourself, check that you accepted the collaborator invite on GitHub and that the key has the public_repo box ticked.");
+        }
+        $("who").textContent = user && user.login ? "Signed in as " + user.login : "Signed in";
+        return loadConfig();
+      })
+      .then(function () {
+        if ($("remember").checked) localStorage.setItem(KEY, token); else sessionStorage.setItem(KEY, token);
+        $("login").hidden = true; $("form").hidden = false;
+      })
+      .catch(function (e) {
+        var text = e.status === 401 ? "That key doesn't work. It may be mistyped, expired or deleted." :
+                   e.status === 404 ? "This key can't see the site's repo. Ask Amit to check your access." : e.message;
+        msg("login-msg", "err", text);
+        localStorage.removeItem(KEY); sessionStorage.removeItem(KEY);
+      })
+      .then(function () { $("unlock").disabled = false; });
+  }
+
+  $("unlock").addEventListener("click", function () { token = $("token").value.trim(); unlock(); });
+  $("token").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("unlock").click(); } });
+  $("logout").addEventListener("click", function () {
+    localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); token = "";
+    $("token").value = ""; $("form").hidden = true; $("login").hidden = false;
+  });
+
+  // ---------- load ----------
+  function loadConfig() {
+    return gh("/contents/config.js?ref=" + BRANCH).then(function (file) {
+      var src = b64decode(file.content);
+      var win = {};
+      new Function("window", src)(win);  // config.js only assigns window.DRINKUP
+      if (!win.DRINKUP) throw new Error("Couldn't read config.js.");
+      current = win.DRINKUP;
+      fill(current);
+    });
+  }
+
+  function fill(c) {
+    var ev = c.nextEvent || {};
+    $("tba").checked = !ev.start;
+    if (ev.start) {
+      $("date").value = ev.start.slice(0, 10);
+      $("start").value = ev.start.slice(11, 16);
+      $("end").value = ev.end ? ev.end.slice(11, 16) : "";
+    } else {
+      $("date").value = ""; $("start").value = "20:00"; $("end").value = "01:00";
+    }
+    ["venue", "venueHe", "address", "addressHe"].forEach(function (k) { $(k).value = ev[k] || ""; });
+    // A Google Maps search link is just made from the venue and address, so show it as "auto" (empty).
+    loadedMap = ev.mapUrl && ev.mapUrl.indexOf("google.com/maps/search/?api=1&query=") < 0 ? ev.mapUrl : "";
+    $("mapUrl").value = loadedMap;
+    RSVP.forEach(function (k) { $("rsvp-" + k).value = (ev.rsvp && ev.rsvp[k]) || ""; });
+    COMMUNITY.forEach(function (k) { $("c-" + k).value = (c.community && c.community[k]) || ""; });
+    $("cover-preview").src = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/" + BRANCH + "/images/cover.jpg?t=" + Date.now();
+    newCover = null; $("cover-file").value = ""; $("cover-undo").hidden = true;
+    $("cover-note").textContent = "This is the current cover. It's shown in a 2:1 frame, so a wide image works best.";
+    refresh();
+  }
+
+  // ---------- dates ----------
+  function ilOffset(date, time) {
+    // "+02:00" or "+03:00" for that moment in Israel
+    var guess = new Date(date + "T" + time + ":00Z");
+    var parts = new Intl.DateTimeFormat("en-US", { timeZone: TZ, timeZoneName: "longOffset" }).formatToParts(guess);
+    var name = (parts.filter(function (p) { return p.type === "timeZoneName"; })[0] || {}).value || "GMT+02:00";
+    var m = name.match(/GMT([+-]\d{2}):?(\d{2})?/);
+    return m ? m[1] + ":" + (m[2] || "00") : "+02:00";
+  }
+  function addDay(date) {
+    var d = new Date(date + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + 1);
+    return d.toISOString().slice(0, 10);
+  }
+  function times() {
+    if ($("tba").checked) return { start: null, end: null };
+    var date = $("date").value, s = $("start").value, e = $("end").value;
+    if (!date || !s) return { error: "Pick a date and a start time, or tick \"Date not announced yet\"." };
+    var start = date + "T" + s + ":00" + ilOffset(date, s), end = null;
+    if (e) {
+      var endDate = e <= s ? addDay(date) : date;  // ends after midnight
+      end = endDate + "T" + e + ":00" + ilOffset(endDate, e);
+    }
+    return { start: start, end: end };
+  }
+  function autoMap(venue, address) {
+    var q = [venue, address].filter(Boolean).join(", ");
+    return q ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q) : "";
+  }
+  function mapUrl() { return $("mapUrl").value.trim() || autoMap($("venue").value.trim(), $("address").value.trim()); }
+
+  function refresh() {
+    $("when-fields").hidden = $("tba").checked;
+    var t = times(), el = $("when-summary");
+    if (t.error) { el.textContent = t.error; }
+    else if (!t.start) { el.textContent = "The site will say the date is coming soon."; }
+    else {
+      var f = function (iso, o) { return new Intl.DateTimeFormat("en-GB", Object.assign({ timeZone: TZ }, o)).format(new Date(iso)); };
+      var s = f(t.start, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ", " + f(t.start, { hour: "2-digit", minute: "2-digit" });
+      if (t.end) s += " until " + f(t.end, { hour: "2-digit", minute: "2-digit" }) + (t.end.slice(0, 10) !== t.start.slice(0, 10) ? " (after midnight)" : "");
+      if (new Date(t.start) < new Date()) s += ". Heads up: this is in the past.";
+      el.textContent = s;
+    }
+    $("map-test").href = mapUrl() || "#";
+  }
+  // A custom map link belongs to the old venue: drop it when the venue or address changes.
+  ["venue", "address"].forEach(function (id) {
+    $(id).addEventListener("input", function () {
+      if (loadedMap && $("mapUrl").value.trim() === loadedMap) { $("mapUrl").value = ""; loadedMap = ""; }
+    });
+  });
+  ["tba", "date", "start", "end", "venue", "address", "mapUrl"].forEach(function (id) {
+    $(id).addEventListener("input", refresh); $(id).addEventListener("change", refresh);
+  });
+
+  // ---------- cover ----------
+  $("cover-file").addEventListener("change", function () {
+    var file = this.files[0]; if (!file) return;
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      // Center-crop to 2:1 and cap at 1600x800, like the frame on the site.
+      var w = img.naturalWidth, h = img.naturalHeight, sw = w, sh = h, sx = 0, sy = 0;
+      if (w / h > 2) { sw = h * 2; sx = (w - sw) / 2; } else { sh = w / 2; sy = (h - sh) / 2; }
+      var outW = Math.min(1600, Math.round(sw)), outH = Math.round(outW / 2);
+      var c = document.createElement("canvas"); c.width = outW; c.height = outH;
+      var ctx = c.getContext("2d"); ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
+      var data = c.toDataURL("image/jpeg", 0.86);
+      newCover = data.split(",")[1];
+      $("cover-preview").src = data;
+      $("cover-undo").hidden = false;
+      $("cover-note").textContent = "New cover (" + outW + "×" + outH + "). It will be published when you save." +
+        (Math.abs(w / h - 2) > 0.15 ? " The image wasn't 2:1, so it was cropped from the middle." : "");
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = function () { msg("save-msg", "err", "Couldn't open that image. Try a JPG or PNG."); };
+    img.src = url;
+  });
+  $("cover-undo").addEventListener("click", function () {
+    newCover = null; $("cover-file").value = ""; this.hidden = true;
+    $("cover-preview").src = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/" + BRANCH + "/images/cover.jpg?t=" + Date.now();
+    $("cover-note").textContent = "This is the current cover. It's shown in a 2:1 frame, so a wide image works best.";
+  });
+
+  // ---------- build config.js ----------
+  function q(v) { return v === null || v === undefined ? "null" : JSON.stringify(v); }
+  function extras(obj, known, indent) {
+    return Object.keys(obj || {}).filter(function (k) { return known.indexOf(k) < 0; })
+      .map(function (k) { return indent + JSON.stringify(k) + ": " + JSON.stringify(obj[k]) + ",\n"; }).join("");
+  }
+  function buildConfig(t) {
+    var ev = current.nextEvent || {};
+    var val = function (id) { return $(id).value.trim(); };
+    var community = COMMUNITY.filter(function (k) { return val("c-" + k); });
+    var knownEv = ["start", "end", "venue", "venueHe", "address", "addressHe", "mapUrl", "rsvp"];
+    return "/* ==========================================================\n" +
+      "   GAMEDEV DRINKUP TLV — edit this file to update the site,\n" +
+      "   or use the editor at https://www.gamedevdrinkuptlv.com/edit/\n" +
+      "   For a new event: update nextEvent below and replace images/cover.jpg\n" +
+      "   with the new event cover (2:1 ratio, e.g. 1200x600).\n" +
+      "   ========================================================== */\n" +
+      "window.DRINKUP = {\n" +
+      "  nextEvent: {\n" +
+      "    // Start time in Israel time. Keep \"+02:00\" (winter) or \"+03:00\" (summer) at the end.\n" +
+      "    // Set to null if the date isn't announced yet: the page will say \"Date coming soon\".\n" +
+      "    start: " + q(t.start) + ",\n" +
+      "    end:   " + q(t.end) + ",   // optional, used for \"happening now\"\n" +
+      "    venue: " + q(val("venue")) + ",\n" +
+      "    venueHe: " + q(val("venueHe")) + ",\n" +
+      "    address: " + q(val("address")) + ",\n" +
+      "    addressHe: " + q(val("addressHe")) + ",\n" +
+      "    mapUrl: " + q(mapUrl()) + ",\n" +
+      extras(ev, knownEv, "    ") +
+      "    // RSVP links for this event. Leave \"\" to show a greyed-out button.\n" +
+      "    rsvp: {\n" +
+      RSVP.map(function (k) { return "      " + k + ": " + q(val("rsvp-" + k)); }).join(",\n") + "\n" +
+      "    }\n" +
+      "  },\n\n" +
+      "  // Photo shown in the hero after the event ends (instead of the old cover). Set to null to keep the cover.\n" +
+      "  pastPhoto: " + q(current.pastPhoto === undefined ? "images/photo-1.jpg" : current.pastPhoto) + ",\n\n" +
+      extras(current, ["nextEvent", "pastPhoto", "community"], "  ") +
+      "  // Community links. Leave \"\" to show the row as \"soon\"; delete a line to hide that row.\n" +
+      "  // Possible keys: whatsapp, discord, facebook, luma (calendar), meetup (group).\n" +
+      "  community: {\n" +
+      community.map(function (k) { return "    " + k + ": " + q(val("c-" + k)); }).join(",\n") + "\n" +
+      "  }\n" +
+      "};\n";
+  }
+
+  // ---------- save: one commit with config.js (and the cover, if changed) ----------
+  $("form").addEventListener("submit", function (e) {
+    e.preventDefault(); clearMsg("save-msg");
+    var t = times();
+    if (t.error) { msg("save-msg", "err", t.error); return; }
+    var bad = Array.prototype.filter.call(document.querySelectorAll("input[type=url]"), function (i) {
+      return i.value.trim() && !/^https?:\/\//i.test(i.value.trim());
+    });
+    if (bad.length) { bad[0].focus(); msg("save-msg", "err", "Links must start with https://"); return; }
+    if (!$("venue").value.trim()) { $("venue").focus(); msg("save-msg", "err", "Add the venue name."); return; }
+
+    var config = buildConfig(t);
+    try { var test = {}; new Function("window", config)(test); if (!test.DRINKUP) throw 0; }
+    catch (err) { msg("save-msg", "err", "Something went wrong building the file, nothing was saved."); return; }
+
+    $("save").disabled = true;
+    msg("save-msg", "info", "Publishing...");
+    var headSha, baseTree;
+    gh("/git/ref/heads/" + BRANCH)
+      .then(function (ref) { headSha = ref.object.sha; return gh("/git/commits/" + headSha); })
+      .then(function (commit) {
+        baseTree = commit.tree.sha;
+        var blobs = [gh("/git/blobs", { method: "POST", body: { content: config, encoding: "utf-8" } })];
+        if (newCover) blobs.push(gh("/git/blobs", { method: "POST", body: { content: newCover, encoding: "base64" } }));
+        return Promise.all(blobs);
+      })
+      .then(function (blobs) {
+        var tree = [{ path: "config.js", mode: "100644", type: "blob", sha: blobs[0].sha }];
+        if (blobs[1]) tree.push({ path: "images/cover.jpg", mode: "100644", type: "blob", sha: blobs[1].sha });
+        return gh("/git/trees", { method: "POST", body: { base_tree: baseTree, tree: tree } });
+      })
+      .then(function (tree) {
+        var what = t.start ? "Next drinkup: " + t.start.slice(0, 10) + " at " + $("venue").value.trim() : "Next drinkup: date coming soon";
+        return gh("/git/commits", { method: "POST", body: {
+          message: what + (newCover ? " (new cover)" : "") + "\n\nSaved from the site editor (/edit/).",
+          tree: tree.sha, parents: [headSha]
+        } });
+      })
+      .then(function (commit) {
+        return gh("/git/refs/heads/" + BRANCH, { method: "PATCH", body: { sha: commit.sha, force: false } });
+      })
+      .then(function () {
+        msg("save-msg", "ok", "Saved! The site updates in about a minute. Refresh it to check (on a phone you may need to pull down to refresh).");
+        var w = {}; new Function("window", config)(w); current = w.DRINKUP;
+        newCover = null; $("cover-file").value = ""; $("cover-undo").hidden = true;
+      })
+      .catch(function (err) {
+        var text = err.status === 422 ? "Someone else saved a change at the same moment. Reload this page and try again." :
+                   err.status === 401 ? "Your key stopped working (expired or deleted). Click \"Forget key\" and add a new one." :
+                   err.status === 403 || err.status === 404 ? "This key isn't allowed to change the site." :
+                   "Couldn't save: " + err.message;
+        msg("save-msg", "err", text);
+      })
+      .then(function () { $("save").disabled = false; });
+  });
+
+  if (token) { $("token").value = token; unlock(); }
+})();
+</script>
+</body>
+</html>

@@ -3,6 +3,7 @@
 Files: index.html, style.css, script.js, config.js (event + links), i18n.js (English/Hebrew text), images/
 
 ## Updating
+- Easiest: the editor at https://www.gamedevdrinkuptlv.com/edit/ (date, venue, RSVP links, cover, community links). It needs an edit key: a GitHub token that can push to this repo (a fine-grained token with Contents: read and write on this repo only, or a classic token with public_repo). The key stays in the editor's browser; nothing secret is in the repo.
 - Next event, RSVP links and community links: edit **config.js**.
 - Wording in English or Hebrew: edit **i18n.js**.
 - New event: replace images/cover.jpg with the new cover (2:1, e.g. 1200x600) and update config.js.
