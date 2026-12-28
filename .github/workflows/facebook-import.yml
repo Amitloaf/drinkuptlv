@@ -1,0 +1,32 @@
+# Started by the "Fill from Facebook" button on /edit/. Reads a public Facebook event and leaves
+# the details on the fb-import branch, where the edit page picks them up. Nothing here changes the site.
+name: Facebook event import
+on:
+  repository_dispatch:
+    types: [facebook-import]
+permissions:
+  contents: write
+concurrency:
+  group: facebook-import
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Read the event
+        env:
+          FB_URL: ${{ github.event.client_payload.url }}
+          REQUEST_ID: ${{ github.event.client_payload.request_id }}
+        run: |
+          mkdir "$RUNNER_TEMP/out"
+          python3 .github/scripts/fb_event.py "$RUNNER_TEMP/out/result.json"
+      - name: Leave the result on the fb-import branch
+        run: |
+          cp "$RUNNER_TEMP/out/result.json" result.json
+          git checkout -q --orphan fb-import-new
+          git rm -rq --cached .
+          git add -f result.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "Latest Facebook import"
+          git push -qf origin HEAD:refs/heads/fb-import

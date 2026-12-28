@@ -54,6 +54,7 @@
   details summary { cursor: pointer; font-weight: 700; }
   ol { padding-left: 20px; margin: 8px 0; }
   li { margin: 4px 0; }
+  ul { padding-left: 20px; margin: 10px 0 0; }
   .bar { position: sticky; bottom: 0; padding: 12px 0; background: linear-gradient(transparent, var(--night) 30%); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
   .who { color: var(--muted); font-size: 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
   [hidden] { display: none !important; }
@@ -86,6 +87,19 @@
   <!-- Step 2: form -->
   <form id="form" hidden>
     <div class="who"><span id="who"></span><button type="button" class="ghost" id="logout">Forget key</button></div>
+
+    <section class="card">
+      <h2>Fill from a Facebook event</h2>
+      <label for="fb-url">Facebook event link <span class="hint">(the event has to be public)</span></label>
+      <input type="text" inputmode="url" id="fb-url" placeholder="https://www.facebook.com/events/...">
+      <button type="button" id="fb-import" style="margin-top:12px">Fill from Facebook</button>
+      <div class="msg" id="fb-msg"></div>
+      <ul class="hint" id="fb-notes" hidden></ul>
+      <details id="fb-desc" hidden style="margin-top:12px">
+        <summary>Event description from Facebook</summary>
+        <p class="hint" id="fb-desc-text" dir="auto" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
+      </details>
+    </section>
 
     <section class="card">
       <h2>When</h2>
@@ -177,7 +191,7 @@
       method: opts.method || "GET",
       headers: Object.assign({
         "Authorization": "Bearer " + token,
-        "Accept": "application/vnd.github+json",
+        "Accept": opts.accept || "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28"
       }, opts.body ? { "Content-Type": "application/json" } : {}),
       body: opts.body ? JSON.stringify(opts.body) : undefined,
@@ -324,9 +338,8 @@
   });
 
   // ---------- cover ----------
-  $("cover-file").addEventListener("change", function () {
-    var file = this.files[0]; if (!file) return;
-    var url = URL.createObjectURL(file), img = new Image();
+  function useCover(blob) {
+    var url = URL.createObjectURL(blob), img = new Image();
     img.onload = function () {
       // Center-crop to 2:1 and cap at 1600x800, like the frame on the site.
       var w = img.naturalWidth, h = img.naturalHeight, sw = w, sh = h, sx = 0, sy = 0;
@@ -345,12 +358,109 @@
     };
     img.onerror = function () { msg("save-msg", "err", "Couldn't open that image. Try a JPG or PNG."); };
     img.src = url;
-  });
+  }
+  $("cover-file").addEventListener("change", function () { if (this.files[0]) useCover(this.files[0]); });
   $("cover-undo").addEventListener("click", function () {
     newCover = null; $("cover-file").value = ""; this.hidden = true;
     $("cover-preview").src = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/" + BRANCH + "/images/cover.jpg?t=" + Date.now();
     $("cover-note").textContent = "This is the current cover. It's shown in a 2:1 frame, so a wide image works best.";
   });
+
+  // ---------- fill from Facebook ----------
+  // Browsers can't read Facebook pages, so a GitHub workflow (.github/workflows/facebook-import.yml)
+  // does it and leaves the answer on the fb-import branch. This starts it and waits for that answer.
+  function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  function fetchImport(id, until) {
+    return wait(3000).then(function () {
+      return gh("/contents/result.json?ref=fb-import", { accept: "application/vnd.github.raw+json" })
+        .catch(function (e) { if (e.status === 401) throw e; return null; });  // not there yet, or a hiccup
+    }).then(function (res) {
+      if (res && res.request_id === id) return res;
+      if (Date.now() > until) throw new Error("This is taking too long. Try again in a few minutes, or fill in the details by hand.");
+      return fetchImport(id, until);
+    });
+  }
+  function ilParts(seconds) {
+    var p = {};
+    new Intl.DateTimeFormat("en-GB", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(new Date(seconds * 1000)).forEach(function (x) { p[x.type] = x.value; });
+    return { date: p.year + "-" + p.month + "-" + p.day, time: p.hour + ":" + p.minute };
+  }
+  function applyImport(d) {
+    var notes = [], text = d.description || "";
+    var sameEvent = $("rsvp-facebook").value.indexOf(d.id) >= 0;
+
+    var start = ilParts(d.start);
+    $("tba").checked = false;
+    $("date").value = start.date; $("start").value = start.time;
+    if (d.end && d.end > d.start && d.end - d.start < 86400) $("end").value = ilParts(d.end).time;
+    else notes.push("Facebook has no end time for this event, so check the one below.");
+
+    // Venue: Facebook gives one name, in whichever language the event uses.
+    var ids = ["venue", "venueHe", "address", "addressHe"];
+    if (d.place) {
+      var he = /[\u0590-\u05ff]/, known = [$("venue").value, $("venueHe").value].indexOf(d.place) >= 0;
+      if (!known) {
+        ids.forEach(function (k) { $(k).value = ""; });
+        $("mapUrl").value = ""; loadedMap = "";
+        $(he.test(d.place) ? "venueHe" : "venue").value = d.place;
+        if (d.address) $(he.test(d.address) ? "addressHe" : "address").value = d.address;
+        notes.push("Fill in the venue and address in the other language too.");
+      }
+    } else {
+      var mentioned = ["venue", "venueHe"].some(function (k) {
+        var v = $(k).value.trim().toLowerCase(); return v && text.toLowerCase().indexOf(v) >= 0;
+      });
+      if (mentioned) notes.push("The description mentions " + $("venue").value + ", so the venue stayed the same. Check that it's right.");
+      else {
+        ids.forEach(function (k) { $(k).value = ""; });
+        $("mapUrl").value = ""; loadedMap = "";
+        notes.push("The Facebook event has no location set. Type the venue and address below.");
+      }
+    }
+
+    // Luma and Meetup links belong to one event: use the ones in the description, never the last event's.
+    $("rsvp-facebook").value = d.url;
+    [["luma", /https:\/\/(?:www\.)?(?:luma\.com|lu\.ma)\/[\w\-\/]+/i], ["meetup", /https:\/\/(?:www\.)?meetup\.com\/[\w\-\/]*events\/[\w\-\/]+/i]].forEach(function (x) {
+      var m = text.match(x[1]);
+      if (m) $("rsvp-" + x[0]).value = m[0]; else if (!sameEvent) $("rsvp-" + x[0]).value = "";
+    });
+    if (!$("rsvp-luma").value || !$("rsvp-meetup").value) notes.push("Add the Luma and Meetup links if this event has them.");
+
+    if (d.cover) {
+      var bin = atob(d.cover), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      useCover(new Blob([bytes])); $("cover-file").value = "";
+    } else notes.push("Couldn't get the cover image. Upload it below.");
+    if (d.canceled) notes.unshift("Facebook says this event is canceled.");
+
+    $("fb-notes").textContent = "";
+    notes.forEach(function (n) { var li = document.createElement("li"); li.textContent = n; $("fb-notes").appendChild(li); });
+    $("fb-notes").hidden = !notes.length;
+    $("fb-desc-text").textContent = text; $("fb-desc").hidden = !text;
+    refresh();
+  }
+  $("fb-import").addEventListener("click", function () {
+    var m = $("fb-url").value.match(/https?:\/\/\S+/), url = m && m[0].replace(/^http:/, "https:");
+    $("fb-notes").hidden = true; $("fb-desc").hidden = true;
+    if (!url || !/^https:\/\/([\w-]+\.)*(facebook\.com|fb\.me|fb\.com)\//i.test(url)) { msg("fb-msg", "err", "Paste the link to the Facebook event."); return; }
+    var id = Date.now() + "-" + Math.random().toString(36).slice(2);
+    $("fb-import").disabled = $("save").disabled = true;
+    msg("fb-msg", "info", "Reading the event from Facebook. This takes up to a minute...");
+    gh("/dispatches", { method: "POST", body: { event_type: "facebook-import", client_payload: { url: url, request_id: id } } })
+      .then(function () { return fetchImport(id, Date.now() + 150000); })
+      .then(function (d) {
+        if (d.error) throw new Error(d.error);
+        applyImport(d);
+        msg("fb-msg", "ok", "Filled in from \"" + d.title + "\". Nothing is published yet: check the details, then press Save and publish.");
+      })
+      .catch(function (e) {
+        msg("fb-msg", "err", e.status === 401 ? "Your key stopped working (expired or deleted). Click \"Forget key\" and add a new one." :
+          e.status === 403 || e.status === 404 ? "This key isn't allowed to do that." : e.message);
+      })
+      .then(function () { $("fb-import").disabled = $("save").disabled = false; });
+  });
+  $("fb-url").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("fb-import").click(); } });
 
   // ---------- build config.js ----------
   function q(v) { return v === null || v === undefined ? "null" : JSON.stringify(v); }
