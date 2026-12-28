@@ -9,25 +9,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - shell: python
-        run: |
-          import json,re,urllib.request
-          E="1098985896255060"
-          r=urllib.request.Request("https://www.facebook.com/events/%s/"%E,headers={"User-Agent":"Mozilla/5.0 (compatible; drinkup-event-import/1.0)","Accept":"text/html","Accept-Language":"en-US,en;q=0.9"})
-          h=urllib.request.urlopen(r,timeout=30).read().decode("utf8","replace")
-          seen=set()
-          def walk(o,p):
-              if isinstance(o,dict):
-                  if str(o.get("id"))==E:
-                      for k,v in o.items():
-                          s=json.dumps(v,ensure_ascii=False)
-                          if (k,s) not in seen:
-                              seen.add((k,s)); print("EV",k,"=",s[:700])
-                  for k,v in o.items():
-                      if k in("event_description","event_place","one_line_address","location","full_image","end_timestamp"): print("AT",p[-90:],k,json.dumps(v,ensure_ascii=False)[:1200])
-                      walk(v,p+"."+k)
-              elif isinstance(o,list):
-                  for i,v in enumerate(o): walk(v,p+"[%d]"%i)
-          for m in re.finditer(r'<script type="application/json"[^>]*>(.*?)</script>',h,re.S):
-              try: walk(json.loads(m[1]),"")
-              except ValueError as e: print("bad",e)
+      - uses: actions/checkout@v4
+      - run: |
+          for u in "https://www.facebook.com/events/1098985896255060" "https://m.facebook.com/events/2413295189437390/?ref=share" "https://www.facebook.com/events/1000000000000001" "https://example.com/events/1098985896255060"; do
+            FB_URL="$u" REQUEST_ID=t python3 .github/scripts/fb_event.py r.json
+            python3 -c "import json,base64;d=json.load(open('r.json'));c=base64.b64decode(d.get('cover',''));print('cover bytes',len(c),c[:4])"
+            [ -s keep.json ] || cp r.json keep.json
+          done
+          python3 -c "import json;d=json.load(open('keep.json'));print('DESC',json.dumps(d['description'],ensure_ascii=False))"
