@@ -9,8 +9,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - run: |
-          u=https://www.facebook.com/events/1098985896255060/
-          curl -sSL --compressed -m 30 -H 'Accept-Language: en-US,en;q=0.9' -H 'Accept: text/html' -A 'Mozilla/5.0 (compatible; drinkup-event-import/1.0)' -o p.html -w '%{http_code} %{url_effective} %{size_download}\n' "$u" || true
-          grep -oE '<title>[^<]*|<meta (property|name)="(og:|description|twitter:)[^>]*' p.html | cut -c1-600 || true
-          for k in start_timestamp end_timestamp day_time_sentence event_place one_line_address contextual_name cover_media_renderer full_image; do echo "-- $k"; grep -oE "\"$k\".{0,260}" p.html | head -2 || true; done
+      - shell: python
+        run: |
+          import json,re,urllib.request
+          E="1098985896255060"
+          r=urllib.request.Request("https://www.facebook.com/events/%s/"%E,headers={"User-Agent":"Mozilla/5.0 (compatible; drinkup-event-import/1.0)","Accept":"text/html","Accept-Language":"en-US,en;q=0.9"})
+          h=urllib.request.urlopen(r,timeout=30).read().decode("utf8","replace")
+          seen=set()
+          def walk(o,p):
+              if isinstance(o,dict):
+                  if str(o.get("id"))==E:
+                      for k,v in o.items():
+                          s=json.dumps(v,ensure_ascii=False)
+                          if (k,s) not in seen:
+                              seen.add((k,s)); print("EV",k,"=",s[:700])
+                  for k,v in o.items():
+                      if k in("event_description","event_place","one_line_address","location","full_image","end_timestamp"): print("AT",p[-90:],k,json.dumps(v,ensure_ascii=False)[:1200])
+                      walk(v,p+"."+k)
+              elif isinstance(o,list):
+                  for i,v in enumerate(o): walk(v,p+"[%d]"%i)
+          for m in re.finditer(r'<script type="application/json"[^>]*>(.*?)</script>',h,re.S):
+              try: walk(json.loads(m[1]),"")
+              except ValueError as e: print("bad",e)
